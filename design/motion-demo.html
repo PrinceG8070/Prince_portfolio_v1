@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Click motion demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@600,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:500 16px/1.5 var(--text)}
+header{position:relative;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:20px var(--pad)}
+button{font:inherit;cursor:pointer}
+#av{width:52px;height:52px;border:0;border-radius:50%;background:var(--signal);color:var(--on-signal);font-weight:700}
+.pill{height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--signal);color:var(--on-signal);font-weight:600;margin-left:8px}
+main{padding:10vh var(--pad);font:600 var(--fs-hero)/.92 var(--display);letter-spacing:-.04em;text-transform:uppercase}
+#dlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center}#dlg[hidden]{display:none}
+#bg{position:absolute;inset:0;background:rgba(8,9,7,.78);backdrop-filter:blur(10px);opacity:0;transition:opacity .45s var(--ease)}
+#orb{--s:min(78vmin,680px);position:relative;width:var(--s);height:var(--s);border-radius:50%;background:var(--signal);transform:translate(var(--x),var(--y)) scale(var(--k));transition:transform .7s var(--ease-morph)}
+#face{position:absolute;inset:0;border:0;border-radius:50%;background:none;color:var(--on-signal);font:700 22vmin var(--display)}
+#say{position:absolute;top:calc(50% - min(39vmin,340px) - 8px);left:50%;margin:0;padding:12px 20px;border-radius:999px 999px 999px 6px;background:var(--fg);color:var(--bg);font:600 1.3rem var(--display);white-space:nowrap;opacity:0;transform:translate(-50%,-100%) scale(.6);transition:transform .5s var(--ease-spring) .45s,opacity .3s .45s}
+#dlg.on #bg{opacity:1}#dlg.on #orb{transform:none}#dlg.on #say{opacity:1;transform:translate(-50%,-100%) rotate(-3deg)}
+.dot{position:fixed;z-index:70;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--bg);pointer-events:none}
+#menu{position:fixed;inset:0;z-index:20;background:var(--menu-bg);padding:110px var(--pad);visibility:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .7s var(--ease),visibility 0s .7s}
+#menu.open{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--ease)}
+#menu div{overflow:hidden}
+#menu a{display:inline-block;color:var(--fg);text-decoration:none;font:600 var(--fs-menu)/.9 var(--display);letter-spacing:-.05em;text-transform:uppercase;height:.9em;overflow:hidden;transform:translateY(105%);transition:transform .8s var(--ease)}
+#menu.open a{transform:none;transition-delay:calc(var(--n)*.05s)}
+#menu a span{display:inline-block;text-shadow:0 1em 0 var(--signal);transition:transform .5s cubic-bezier(.65,0,.35,1) calc(var(--i)*22ms)}
+#menu a:hover span{transform:translateY(-1em)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><button id="av" aria-label="Open avatar">YOU</button><div><button class="pill" id="go">Let’s build it</button><button class="pill" id="mb" aria-expanded="false">Menu</button></div></header>
+<main>Click the circle,<br>the button<br>or the menu.</main>
+<nav id="menu"></nav>
+<div id="dlg" hidden><div id="bg"></div><div id="orb"><button id="face" aria-label="Boop">:)</button></div><p id="say">Hey there!</p></div>
+<script>
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dlg=$('#dlg'),orb=$('#orb'),face=$('#face'),av=$('#av');let timer;
+function fromAvatar(){const a=av.getBoundingClientRect();
+  orb.style.setProperty('--x',a.left+a.width/2-innerWidth/2+'px');
+  orb.style.setProperty('--y',a.top+a.height/2-innerHeight/2+'px');
+  orb.style.setProperty('--k',a.width/orb.offsetWidth);}
+av.onclick=()=>{clearTimeout(timer);dlg.hidden=false;orb.style.transition='none';fromAvatar();orb.offsetWidth;orb.style.transition='';
+  requestAnimationFrame(()=>{dlg.classList.add('on');face.focus()});};
+function close(){if(dlg.hidden)return;fromAvatar();dlg.classList.remove('on');timer=setTimeout(()=>{dlg.hidden=true;av.focus()},calm?0:700);}
+$('#bg').onclick=close;
+let tx=0,ty=0,x=0,y=0;
+dlg.onpointermove=e=>{const r=orb.getBoundingClientRect(),c=v=>Math.max(-1,Math.min(1,v));tx=c((e.clientX-r.left-r.width/2)/r.width);ty=c((e.clientY-r.top-r.height/2)/r.width);};
+if(!calm)(function tick(){x+=(tx-x)*.12;y+=(ty-y)*.12;face.style.transform=`perspective(900px) translate(${x*14}px,${y*8}px) rotateX(${-y*11}deg) rotateY(${x*16}deg) rotate(${x*3}deg)`;requestAnimationFrame(tick)})();
+face.onclick=e=>{if(calm)return;
+  face.animate([{scale:'1'},{scale:'1.08 .9',offset:.25},{scale:'.96 1.06',offset:.55},{scale:'1'}],{duration:600,easing:'cubic-bezier(.3,1.6,.5,1)'});
+  for(let k=0;k<9;k++){const p=document.createElement('i'),a=k/9*Math.PI*2+Math.random()*.5,d=70+Math.random()*90;p.className='dot';
+    p.style.left=(e.clientX||innerWidth/2)+'px';p.style.top=(e.clientY||innerHeight/2)+'px';if(k%3===0)p.style.background='#fff';document.body.append(p);
+    p.animate([{},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(160deg) scale(.2)`,opacity:0}],{duration:800,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'}).onfinish=()=>p.remove();}};
+$('#go').onclick=e=>{const r=e.target.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,far=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy));
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:101;background:#c7ff3e';document.body.append(b);
+  b.animate([{clipPath:`circle(${r.width/2}px at ${cx}px ${cy}px)`},{clipPath:`circle(${far+40}px at ${cx}px ${cy}px)`}],{duration:calm?0:620,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'})
+   .finished.then(()=>setTimeout(()=>b.animate([{opacity:1},{opacity:0}],{duration:700,fill:'forwards'}).onfinish=()=>b.remove(),800));};
+const menu=$('#menu'),mb=$('#mb');
+['Work','About','Labs','Contact'].forEach((w,n)=>{const row=document.createElement('div'),a=document.createElement('a');a.href='#';a.style.setProperty('--n',n);a.setAttribute('aria-label',w);
+  [...w].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;s.style.setProperty('--i',i);a.append(s)});a.onclick=e=>{e.preventDefault();toggle(false)};row.append(a);menu.append(row)});
+function toggle(o){menu.classList.toggle('open',o);menu.inert=!o;mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu';}
+toggle(false);mb.onclick=()=>toggle(!menu.classList.contains('open'));
+addEventListener('keydown',e=>{if(e.key==='Escape'){close();toggle(false)}});
+</script></body></html>
